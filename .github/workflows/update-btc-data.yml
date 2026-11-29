@@ -25,7 +25,9 @@ jobs:
           python-version: '3.12'
 
       - name: Install Kaggle CLI
-        run: pip install kaggle --quiet
+        # six is listed explicitly: the kaggle package imports it but no
+        # longer installs it, which broke every run from 2026-11-01.
+        run: pip install kaggle six --quiet
 
       - name: Fetch BTC prices (Kaggle)
         env:
