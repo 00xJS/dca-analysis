@@ -67,11 +67,16 @@ def parse_kaggle_csv(csv_file: Path) -> dict[str, float]:
     """
     Stream the minute-level CSV and return {date_str: close_price}.
     Keeps the last valid close seen for each UTC date.
+
+    The dataset is published mid-day, so its final UTC day usually stops partway
+    through. That day has no close yet — its last minute is just the price at
+    publication time — so it is left out until a later run sees it whole.
     Columns: Timestamp, Open, High, Low, Close, Volume_(BTC), ...
     """
     print("Parsing CSV → daily closes …")
     daily: dict[str, float] = {}
     rows_read = 0
+    last_ts   = None     # newest timestamp in the file, priced or not
 
     with open(csv_file, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -79,6 +84,8 @@ def parse_kaggle_csv(csv_file: Path) -> dict[str, float]:
             rows_read += 1
             try:
                 ts    = int(float(row["Timestamp"]))
+                if last_ts is None or ts > last_ts:
+                    last_ts = ts
                 close = row.get("Close", "").strip()
                 if not close or close.lower() in ("nan", ""):
                     continue
@@ -89,6 +96,16 @@ def parse_kaggle_csv(csv_file: Path) -> dict[str, float]:
                 daily[date_str] = close      # last close of the day wins
             except (ValueError, KeyError):
                 continue
+
+    # A day is whole once the file reaches its final minute (23:59 UTC).
+    if daily:
+        last_day  = max(daily)
+        day_start = int(datetime.strptime(last_day, "%Y-%m-%d")
+                        .replace(tzinfo=timezone.utc).timestamp())
+        if last_ts < day_start + 86400 - 60:
+            del daily[last_day]
+            print(f"  {last_day} is incomplete (data ends "
+                  f"{datetime.fromtimestamp(last_ts, tz=timezone.utc):%H:%M} UTC) — left out")
 
     print(f"  {rows_read:,} rows read → {len(daily)} unique trading days")
     return daily
