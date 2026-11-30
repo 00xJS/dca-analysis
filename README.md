@@ -209,7 +209,7 @@ These are stated on the page too, under *How this works*, but they matter to any
 - **Averaging effect** — average cost per BTC against the average price on your purchase dates
 - **Start-date heatmap** — every start month since 2013 against holding periods of 1 to 10 years, coloured by annualised return, with each row's spread written out as text
 - **Staleness warning** — the header chip turns amber if the data is over three days old
-- **Responsive, dark-only design** — works on desktop and mobile
+- **Responsive design, dark by default with a light theme** (follows the system; auto / light / dark toggle in the footer) — works on desktop and mobile
 - **No external dependencies at runtime** beyond Chart.js (pinned to 4.5.1, with an SRI hash)
 
 ## Conclusion
